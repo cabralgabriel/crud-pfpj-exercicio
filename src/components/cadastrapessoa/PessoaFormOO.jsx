@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+
 import {
   Form,
   Input,
@@ -7,11 +8,22 @@ import {
   message
 } from "antd";
 
-// Componentes do formulário
+import {
+  useParams,
+  useNavigate
+} from "react-router-dom";
+
+import dayjs from "dayjs";
+
+// Componentes auxiliares
 import EnderecoForm from "./EnderecoFormEX.jsx";
 import TelefoneList from "./TelefoneListOO.jsx";
 import PFForm from "./PFForm.jsx";
 import PJForm from "./PJForm.jsx";
+
+// DAOs
+import PFDAO from "../../objetos/dao/PFDAOLocal.mjs";
+import PJDAO from "../../objetos/dao/PJDAOLocal.mjs";
 
 // Classes de domínio
 import PF from "../../objetos/pessoas/PF.mjs";
@@ -21,18 +33,103 @@ import Telefone from "../../objetos/pessoas/Telefone.mjs";
 import Titulo from "../../objetos/pessoas/Titulo.mjs";
 import IE from "../../objetos/pessoas/IE.mjs";
 
-// DAOs
-import PFDAO from "../../objetos/dao/PFDAOLocal.mjs";
-import PJDAO from "../../objetos/dao/PJDAOLocal.mjs";
-
 export default function PessoaFormOO() {
 
-  const [form] = Form.useForm();
   const [tipo, setTipo] = useState("PF");
 
-  // =========================
-  // TROCA PF/PJ
-  // =========================
+  const [editando, setEditando] = useState(false);
+
+  const [form] = Form.useForm();
+
+  const navigate = useNavigate();
+
+  const {
+    tipo: tipoParam,
+    id
+  } = useParams();
+
+  const pfDAO = new PFDAO();
+  const pjDAO = new PJDAO();
+
+  // =========================================
+  // CARREGAMENTO DOS DADOS NO MODO DE EDIÇÃO
+  // =========================================
+
+  useEffect(() => {
+
+    if (id && tipoParam) {
+
+      setEditando(true);
+      setTipo(tipoParam);
+
+      const dao = tipoParam === "PF"
+        ? pfDAO
+        : pjDAO;
+
+      const lista = dao.listar();
+
+      const pessoa = lista.find(
+        (p) => p.id === id
+      );
+
+      if (pessoa) {
+
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
+
+        const valores = {
+          tipo: tipoParam,
+          nome: pessoa.nome,
+          email: pessoa.email,
+          endereco: pessoa.endereco || {},
+          telefones: pessoa.telefones || [],
+        };
+
+        if (tipoParam === "PF") {
+
+          valores.cpf = pessoa.cpf;
+
+          valores.titulo = pessoa.titulo || {
+            numero: "",
+            zona: "",
+            secao: ""
+          };
+
+        } else {
+
+          const ieObj = pessoa.ie || {};
+
+          valores.cnpj = pessoa.cnpj;
+
+          valores.ie = {
+            numero: ieObj.numero || "",
+            estado: ieObj.estado || "",
+            dataRegistro: ieObj.dataRegistro
+              ? dayjs(ieObj.dataRegistro)
+              : null,
+          };
+
+        }
+
+        form.setFieldsValue(valores);
+
+      } else {
+
+        message.error("Pessoa não encontrada!");
+
+        navigate("/listar");
+
+      }
+
+    }
+
+  }, [id, tipoParam]);
+
+  // =========================================
+  // ALTERAÇÃO DO TIPO DE PESSOA
+  // =========================================
 
   function onChangeTipo(e) {
 
@@ -40,34 +137,30 @@ export default function PessoaFormOO() {
 
     setTipo(novoTipo);
 
-    const valoresAtuais =
-      form.getFieldsValue();
+    const valoresAtuais = form.getFieldsValue();
 
     form.resetFields();
 
     form.setFieldsValue({
       ...valoresAtuais,
-      tipo: novoTipo
+      tipo: novoTipo,
     });
+
   }
 
-  // =========================
-  // SALVAR
-  // =========================
+  // =========================================
+  // SALVAR OU ATUALIZAR O REGISTRO
+  // =========================================
 
-  function onFinish(values) {
+  async function onFinish(values) {
 
     try {
 
       let pessoa;
 
-      // =========================
-      // ENDEREÇO
-      // =========================
+      const endVals = values.endereco || {};
 
-      const endVals =
-        values.endereco || {};
-
+      // Construção do objeto Endereco
       const end = new Endereco();
 
       end.setCep(endVals.cep);
@@ -77,9 +170,9 @@ export default function PessoaFormOO() {
       end.setUf(endVals.uf);
       end.setRegiao(endVals.regiao);
 
-      // =========================
+      // =====================================
       // PESSOA FÍSICA
-      // =========================
+      // =====================================
 
       if (values.tipo === "PF") {
 
@@ -93,52 +186,39 @@ export default function PessoaFormOO() {
         // Título eleitoral
         if (values.titulo) {
 
-          const titulo = new Titulo();
+          const t = new Titulo();
 
-          titulo.setNumero(
-            values.titulo.numero
-          );
+          t.setNumero(values.titulo.numero);
+          t.setZona(values.titulo.zona);
+          t.setSecao(values.titulo.secao);
 
-          titulo.setZona(
-            values.titulo.zona
-          );
+          pf.setTitulo(t);
 
-          titulo.setSecao(
-            values.titulo.secao
-          );
-
-          pf.setTitulo(titulo);
         }
 
         // Telefones
         if (values.telefones?.length > 0) {
 
-          values.telefones.forEach(
-            (tel) => {
+          values.telefones.forEach((tel) => {
 
-              const fone =
-                new Telefone();
+            const fone = new Telefone();
 
-              fone.setDdd(tel.ddd);
+            fone.setDdd(tel.ddd);
+            fone.setNumero(tel.numero);
 
-              fone.setNumero(
-                tel.numero
-              );
+            pf.addTelefone(fone);
 
-              pf.addTelefone(fone);
-            }
-          );
+          });
+
         }
 
         pessoa = pf;
 
-      }
+      } else {
 
-      // =========================
-      // PESSOA JURÍDICA
-      // =========================
-
-      else {
+        // ===================================
+        // PESSOA JURÍDICA
+        // ===================================
 
         const pj = new PJ();
 
@@ -152,23 +232,11 @@ export default function PessoaFormOO() {
 
           const ie = new IE();
 
-          ie.setNumero(
-            values.ie.numero
-          );
+          ie.setNumero(values.ie.numero);
+          ie.setEstado(values.ie.estado);
 
-          ie.setEstado(
-            values.ie.estado
-          );
-
-          /*
-           * O DatePicker do Ant Design trabalha
-           * com um objeto de data.
-           *
-           * Antes da persistência, convertemos
-           * o valor para YYYY-MM-DD.
-           */
-          const dr =
-            values.ie.dataRegistro;
+          // Converte dayjs para string
+          const dr = values.ie.dataRegistro;
 
           const dataRegistro =
             dr &&
@@ -177,53 +245,64 @@ export default function PessoaFormOO() {
               ? dr.format("YYYY-MM-DD")
               : dr || "";
 
-          ie.setDataRegistro(
-            dataRegistro
-          );
+          ie.setDataRegistro(dataRegistro);
 
           pj.setIE(ie);
+
         }
 
         // Telefones
         if (values.telefones?.length > 0) {
 
-          values.telefones.forEach(
-            (tel) => {
+          values.telefones.forEach((tel) => {
 
-              const fone =
-                new Telefone();
+            const fone = new Telefone();
 
-              fone.setDdd(tel.ddd);
+            fone.setDdd(tel.ddd);
+            fone.setNumero(tel.numero);
 
-              fone.setNumero(
-                tel.numero
-              );
+            pj.addTelefone(fone);
 
-              pj.addTelefone(fone);
-            }
-          );
+          });
+
         }
 
         pessoa = pj;
+
       }
 
-      // =========================
-      // PERSISTÊNCIA
-      // =========================
+      // =====================================
+      // PERSISTÊNCIA: CADASTRO OU EDIÇÃO
+      // =====================================
 
-      const dao =
-        values.tipo === "PF"
-          ? new PFDAO()
-          : new PJDAO();
+      const dao = tipo === "PF"
+        ? pfDAO
+        : pjDAO;
 
-      dao.salvar(pessoa);
+      if (editando && id) {
 
-      message.success(
-        "Pessoa cadastrada com sucesso!"
-      );
+        dao.atualizar(id, pessoa);
+
+        message.success(
+          "Registro atualizado com sucesso!"
+        );
+
+      } else {
+
+        dao.salvar(pessoa);
+
+        message.success(
+          "Registro criado com sucesso!"
+        );
+
+      }
 
       form.resetFields();
-      setTipo("PF");
+
+      setTimeout(
+        () => navigate("/listar"),
+        600
+      );
 
     } catch (erro) {
 
@@ -233,186 +312,237 @@ export default function PessoaFormOO() {
       );
 
       message.error(
-        "Erro ao salvar registro: "
-        + erro.message
+        "Erro ao salvar registro: " + erro.message
       );
+
     }
+
   }
 
-  // =========================
-  // INTERFACE
-  // =========================
+  // =========================================
+  // APRESENTAÇÃO DO FORMULÁRIO
+  // =========================================
 
   return (
 
     <div
+      className="main-scroll"
       style={{
-        maxWidth: 800,
-        margin: "24px auto",
-        padding: 24
+        overflowY: "auto",
+        overflowX: "hidden",
+        height: "100vh",
+        background: "#f9f9f9",
       }}
     >
 
-      <h2>
-        Cadastro de Pessoa
-      </h2>
-
-      <Form
-        layout="vertical"
-        form={form}
-        onFinish={onFinish}
-        scrollToFirstError
+      <div
+        className="form-container"
+        style={{
+          maxWidth: 800,
+          margin: "24px auto",
+          background: "#fff",
+          padding: 24,
+          borderRadius: 8,
+          boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+        }}
       >
 
-        {/* Tipo de pessoa */}
-
-        <Form.Item
-          label="Tipo de Pessoa"
-          name="tipo"
-          initialValue="PF"
+        <h2
+          style={{
+            textAlign: "center",
+            marginBottom: 20
+          }}
         >
 
-          <Radio.Group
-            onChange={onChangeTipo}
-          >
+          {editando
+            ? `Editar ${
+                tipo === "PF"
+                  ? "Pessoa Física"
+                  : "Pessoa Jurídica"
+              }`
+            : `Cadastro de ${
+                tipo === "PF"
+                  ? "Pessoa Física"
+                  : "Pessoa Jurídica"
+              }`}
 
-            <Radio value="PF">
-              Pessoa Física
-            </Radio>
+        </h2>
 
-            <Radio value="PJ">
-              Pessoa Jurídica
-            </Radio>
-
-          </Radio.Group>
-
-        </Form.Item>
-
-        {/* Nome */}
-
-        <Form.Item
-          label="Nome"
-          name="nome"
-          rules={[
-            {
-              required: true,
-              message: "Informe o nome!"
-            }
-          ]}
+        <Form
+          layout="vertical"
+          form={form}
+          onFinish={onFinish}
+          scrollToFirstError
         >
 
-          <Input
-            placeholder={
-              "Nome completo ou razão social"
-            }
-          />
-
-        </Form.Item>
-
-        {/* E-mail */}
-
-        <Form.Item
-          label="Email"
-          name="email"
-          rules={[
-            {
-              required: true,
-              message:
-                "Informe o e-mail!"
-            },
-            {
-              type: "email",
-              message:
-                "Formato de e-mail inválido!"
-            }
-          ]}
-        >
-
-          <Input
-            placeholder="exemplo@email.com"
-          />
-
-        </Form.Item>
-
-        {/* CPF ou CNPJ */}
-
-        {tipo === "PF" ? (
+          {/* Tipo de Pessoa */}
 
           <Form.Item
-            label="CPF"
-            name="cpf"
+            label="Tipo de Pessoa"
+            name="tipo"
+            initialValue="PF"
+            style={{ marginBottom: 10 }}
+          >
+
+            <Radio.Group
+              onChange={onChangeTipo}
+              disabled={editando}
+            >
+
+              <Radio value="PF">
+                Pessoa Física
+              </Radio>
+
+              <Radio value="PJ">
+                Pessoa Jurídica
+              </Radio>
+
+            </Radio.Group>
+
+          </Form.Item>
+
+          {/* Nome */}
+
+          <Form.Item
+            label="Nome"
+            name="nome"
             rules={[
               {
                 required: true,
-                message:
-                  "Informe o CPF!"
+                message: "Informe o nome!"
               }
             ]}
           >
 
             <Input
-              placeholder="Somente números"
-              maxLength={11}
+              placeholder="Nome completo ou razão social"
             />
 
           </Form.Item>
 
-        ) : (
+          {/* E-mail */}
 
           <Form.Item
-            label="CNPJ"
-            name="cnpj"
+            label="Email"
+            name="email"
             rules={[
               {
                 required: true,
-                message:
-                  "Informe o CNPJ!"
+                message: "Informe o e-mail!"
+              },
+              {
+                type: "email",
+                message: "Formato de e-mail inválido!"
               }
             ]}
           >
 
             <Input
-              placeholder="Somente números"
-              maxLength={18}
+              placeholder="exemplo@email.com"
             />
 
           </Form.Item>
 
-        )}
+          {/* CPF ou CNPJ */}
 
-        {/* Endereço */}
+          {tipo === "PF" ? (
 
-        <EnderecoForm />
+            <Form.Item
+              label="CPF"
+              name="cpf"
+              rules={[
+                {
+                  required: true,
+                  message: "Informe o CPF!"
+                }
+              ]}
+            >
 
-        {/* Telefones */}
+              <Input
+                placeholder="Somente números"
+                maxLength={11}
+              />
 
-        <TelefoneList />
+            </Form.Item>
 
-        {/* Dados específicos */}
+          ) : (
 
-        {tipo === "PF"
-          ? <PFForm />
-          : <PJForm />
-        }
+            <Form.Item
+              label="CNPJ"
+              name="cnpj"
+              rules={[
+                {
+                  required: true,
+                  message: "Informe o CNPJ!"
+                }
+              ]}
+            >
 
-        {/* Salvar */}
+              <Input
+                placeholder="Somente números"
+                maxLength={18}
+              />
 
-        <Form.Item
-          style={{ marginTop: 20 }}
-        >
+            </Form.Item>
 
-          <Button
-            type="primary"
-            htmlType="submit"
-            block
+          )}
+
+          {/* Endereço */}
+
+          <EnderecoForm />
+
+          {/* Telefones */}
+
+          <TelefoneList form={form} />
+
+          {/* Campos específicos */}
+
+          {tipo === "PF"
+            ? <PFForm />
+            : <PJForm />}
+
+          {/* Botão principal */}
+
+          <Form.Item
+            style={{ marginTop: 20 }}
           >
-            Salvar
-          </Button>
 
-        </Form.Item>
+            <Button
+              type="primary"
+              htmlType="submit"
+              block
+            >
 
-      </Form>
+              {editando
+                ? "Salvar Alterações"
+                : "Salvar"}
+
+            </Button>
+
+          </Form.Item>
+
+          {/* Cancelamento da edição */}
+
+          {editando && (
+
+            <Form.Item>
+
+              <Button
+                block
+                onClick={() => navigate("/listar")}
+              >
+                Cancelar
+              </Button>
+
+            </Form.Item>
+
+          )}
+
+        </Form>
+
+      </div>
 
     </div>
+
   );
 }
