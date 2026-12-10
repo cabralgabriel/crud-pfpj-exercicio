@@ -4,6 +4,7 @@ import IE from "./IE.mjs";
 export default class PJ extends Pessoa {
   #cnpj;
   #ie;
+  #razaoSocial;
 
   setCNPJ(cnpj) {
     if (cnpj && cnpj.length >= 14) {
@@ -28,5 +29,17 @@ export default class PJ extends Pessoa {
 
   getIE() {
     return this.#ie;
+  }
+
+  setRazaoSocial(razaoSocial) {
+    if (typeof razaoSocial === "string" && razaoSocial.trim()) {
+      this.#razaoSocial = razaoSocial.trim();
+      return true;
+    }
+    return false;
+  }
+
+  getRazaoSocial() {
+    return this.#razaoSocial;
   }
 }

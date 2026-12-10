@@ -13,6 +13,12 @@ function PFForm() {
       <Form.Item
         label="Data de Nascimento"
         name="dataNascimento"
+        rules={[
+          {
+            required: true,
+            message: "Informe a data de nascimento!"
+          }
+        ]}
       >
         <DatePicker
           format="DD/MM/YYYY"

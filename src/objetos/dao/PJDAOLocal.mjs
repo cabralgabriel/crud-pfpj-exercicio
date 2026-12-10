@@ -40,6 +40,7 @@ export default class PJDAO {
       nome: pj.getNome?.(),
       email: pj.getEmail?.(),
       cnpj: pj.getCNPJ?.(),
+      razaoSocial: pj.getRazaoSocial?.(),
 
       endereco: end
         ? {

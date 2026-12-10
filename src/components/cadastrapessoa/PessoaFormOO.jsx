@@ -90,6 +90,9 @@ export default function PessoaFormOO() {
         if (tipoParam === "PF") {
 
           valores.cpf = pessoa.cpf;
+          valores.dataNascimento = pessoa.dataNascimento
+            ? dayjs(pessoa.dataNascimento)
+            : null;
 
           valores.titulo = pessoa.titulo || {
             numero: "",
@@ -102,6 +105,7 @@ export default function PessoaFormOO() {
           const ieObj = pessoa.ie || {};
 
           valores.cnpj = pessoa.cnpj;
+          valores.razaoSocial = pessoa.razaoSocial || "";
 
           valores.ie = {
             numero: ieObj.numero || "",
@@ -183,6 +187,11 @@ export default function PessoaFormOO() {
         pf.setCPF(values.cpf);
         pf.setEndereco(end);
 
+        const dataNascimento = values.dataNascimento?.format("YYYY-MM-DD");
+        if (!pf.setDataNascimento(dataNascimento)) {
+          throw new Error("Data de nascimento inválida.");
+        }
+
         // Título eleitoral
         if (values.titulo) {
 
@@ -226,6 +235,9 @@ export default function PessoaFormOO() {
         pj.setEmail(values.email);
         pj.setCNPJ(values.cnpj);
         pj.setEndereco(end);
+        if (!pj.setRazaoSocial(values.razaoSocial)) {
+          throw new Error("Razão social inválida.");
+        }
 
         // Inscrição Estadual
         if (values.ie) {

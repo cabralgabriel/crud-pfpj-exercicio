@@ -81,6 +81,14 @@ export default function ListaPessoas() {
       width: 200,
     },
     {
+      title: tipo === "PF" ? "Data de nascimento" : "Razão social",
+      dataIndex: tipo === "PF" ? "dataNascimento" : "razaoSocial",
+      key: "atributoEspecifico",
+      width: 180,
+      responsive: ["md"],
+      render: (valor) => valor || "Não informado",
+    },
+    {
       title: "Ações",
       key: "acoes",
       width: 180,
@@ -178,6 +186,7 @@ export default function ListaPessoas() {
         columns={colunas}
         rowKey="id"
         pagination={{ pageSize: 6 }}
+        scroll={{ x: "max-content" }}
       />
 
     </div>

@@ -10,6 +10,7 @@ import {
   useParams,
   useNavigate
 } from "react-router-dom";
+import dayjs from "dayjs";
 
 import PFDAO from "../../objetos/dao/PFDAOLocal.mjs";
 import PJDAO from "../../objetos/dao/PJDAOLocal.mjs";
@@ -155,11 +156,15 @@ export default function VisualizaPessoa() {
               <Descriptions.Item
                 label="Título Eleitoral"
               >
-
                 {pessoa.titulo?.numero
                   ? `Nº ${pessoa.titulo.numero} - Zona ${pessoa.titulo.zona} / Seção ${pessoa.titulo.secao}`
                   : "Não informado"}
+              </Descriptions.Item>
 
+              <Descriptions.Item label="Data de nascimento">
+                {pessoa.dataNascimento
+                  ? dayjs(pessoa.dataNascimento).format("DD/MM/YYYY")
+                  : "Não informado"}
               </Descriptions.Item>
 
             </>
@@ -171,11 +176,13 @@ export default function VisualizaPessoa() {
               <Descriptions.Item
                 label="Inscrição Estadual"
               >
-
                 {pessoa.ie?.numero
                   ? `Nº ${pessoa.ie.numero} - ${pessoa.ie.estado} (${pessoa.ie.dataRegistro})`
                   : "Não informado"}
+              </Descriptions.Item>
 
+              <Descriptions.Item label="Razão social">
+                {pessoa.razaoSocial || "Não informado"}
               </Descriptions.Item>
 
             </>

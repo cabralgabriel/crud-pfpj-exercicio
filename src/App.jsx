@@ -2,7 +2,7 @@ import {
   BrowserRouter as Router
 } from "react-router-dom";
 
-import AppRoutes from "./routes/AppRoutesBack.jsx";
+import AppRoutes from "./routes/AppRoutes.jsx";
 
 function App() {
 

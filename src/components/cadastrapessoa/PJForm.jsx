@@ -19,8 +19,23 @@ export default function PJForm() {
     <>
 
       <h3 style={{ marginTop: 20 }}>
-        Dados da Inscrição Estadual (IE)
+        Dados da Pessoa Jurídica
       </h3>
+
+      <Form.Item
+        label="Razão Social"
+        name="razaoSocial"
+        rules={[
+          {
+            required: true,
+            message: "Informe a razão social!"
+          }
+        ]}
+      >
+        <Input placeholder="Razão social da empresa" />
+      </Form.Item>
+
+      <h4>Inscrição Estadual (IE)</h4>
 
       <Form.Item
         label="Número da IE"

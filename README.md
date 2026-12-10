@@ -1,16 +1,27 @@
-# React + Vite
+# exercício integrador 3
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Este repositório contém uma aplicação web para cadastro e gerenciamento de pessoas físicas e jurídicas.
 
-Currently, two official plugins are available:
+## estrutura do repositório
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```text
+crud-pfpj-exercicio/
+├── src/
+│   ├── components/
+│   ├── layout/
+│   ├── objetos/
+│   │   ├── dao/
+│   │   └── pessoas/
+│   └── routes/
+├── package.json
+└── README.md
+```
 
-## React Compiler
+## tecnologias utilizadas
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- JavaScript (ES6+)
+- React
+- Vite
+- React Router DOM
+- Ant Design
+- localStorage
